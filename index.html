@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="description" content="CHANBOX — مكتبتك الشخصية لحفظ قنوات YouTube وتنظيمها بأمان على جهازك.">
+  <title>CHANBOX — مكتبة قنواتك</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="القائمة الرئيسية">
+      <a class="brand" href="#home" aria-label="CHANBOX الرئيسية">
+        <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 11.5A4.5 4.5 0 0 1 12.5 7h15A4.5 4.5 0 0 1 32 11.5v17a4.5 4.5 0 0 1-4.5 4.5h-15A4.5 4.5 0 0 1 8 28.5z"/><path d="m17 14 10 6-10 6z"/></svg></span>
+        <span class="brand-name">CHAN<span>BOX</span><small>YOUR CHANNEL LIBRARY</small></span>
+      </a>
+      <div class="side-label">مساحة العمل</div>
+      <button class="nav-link active" data-view="library"><span class="nav-icon">▦</span><span>مكتبتي</span><span class="nav-count" id="sideCount">0</span></button>
+      <button class="nav-link" id="sideAdd"><span class="nav-icon">＋</span><span>إضافة قناة</span></button>
+      <div class="sidebar-bottom">
+        <div class="local-card"><span class="local-dot"></span><div><b>بياناتك محلية</b><small>تبقى على هذا الجهاز</small></div></div>
+        <button class="nav-link" id="settingsBtn"><span class="nav-icon">⚙</span><span>الإعدادات والنسخ الاحتياطي</span></button>
+        <div class="side-footer">CHANBOX <span>•</span> إصدار 1.0</div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="home">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark small-mark"><svg viewBox="0 0 40 40"><path d="M8 11.5A4.5 4.5 0 0 1 12.5 7h15A4.5 4.5 0 0 1 32 11.5v17a4.5 4.5 0 0 1-4.5 4.5h-15A4.5 4.5 0 0 1 8 28.5z"/><path d="m17 14 10 6-10 6z"/></svg></span><b>CHAN<span>BOX</span></b></div>
+        <div class="topbar-spacer"></div>
+        <div class="online-state" id="onlineState"><span class="status-dot"></span><span>محلياً على جهازك</span></div>
+        <button class="icon-button" id="topSettings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg></button>
+      </header>
+
+      <section class="welcome-row">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> مكتبتك الشخصية</div><h1>كل قنواتك، <span>في مكان واحد.</span></h1><p class="welcome-copy">احفظ القنوات التي تهمك وارجع إليها فوراً، حتى عندما تكون غير متصل بالإنترنت.</p></div>
+        <button class="primary-button add-main" id="mainAdd"><span class="plus">＋</span> إضافة قناة جديدة</button>
+      </section>
+
+      <section class="stats-grid" aria-label="إحصائيات المكتبة">
+        <article class="stat-card"><div class="stat-icon purple">▦</div><div><span class="stat-label">إجمالي القنوات</span><strong id="totalCount">0</strong></div><span class="stat-accent"></span></article>
+        <article class="stat-card"><div class="stat-icon blue">◷</div><div><span class="stat-label">أضيفت هذا الشهر</span><strong id="monthCount">0</strong></div><span class="stat-accent blue-accent"></span></article>
+        <article class="stat-card"><div class="stat-icon green">▣</div><div><span class="stat-label">الصور المحفوظة</span><strong id="imageCount">0</strong></div><span class="stat-accent green-accent"></span></article>
+      </section>
+
+      <section class="library-section">
+        <div class="section-heading"><div><div class="eyebrow compact">مجموعتك</div><h2>مكتبة القنوات</h2></div><div class="result-label" id="resultLabel">0 قناة محفوظة</div></div>
+        <div class="toolbar">
+          <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="searchInput" type="search" placeholder="ابحث باسم القناة أو المعرّف..." autocomplete="off"><kbd>⌕</kbd></label>
+          <select id="sortSelect" class="sort-select" aria-label="ترتيب القنوات"><option value="newest">الأحدث أولاً</option><option value="oldest">الأقدم أولاً</option><option value="az">الاسم: أ إلى ي</option><option value="za">الاسم: ي إلى أ</option></select>
+        </div>
+        <div id="channelGrid" class="channel-grid" aria-live="polite"></div>
+        <div id="emptyState" class="empty-state">
+          <div class="empty-art"><div class="empty-orbit orbit-a"></div><div class="empty-orbit orbit-b"></div><div class="empty-screen"><svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="7"/><path d="m20 17 11 7-11 7z"/></svg></div><span class="empty-star star-a">✦</span><span class="empty-star star-b">✧</span></div>
+          <h3>مكتبتك تبدأ من هنا</h3><p>لم تحفظ أي قناة بعد. أضف أول قناة من YouTube لتجدها هنا دائماً.</p><button class="primary-button" id="emptyAdd">＋ أضف أول قناة</button>
+        </div>
+        <div id="noResults" class="no-results hidden"><div class="no-results-icon">⌕</div><b>لا توجد نتائج</b><span>جرّب اسماً آخر أو غيّر كلمات البحث.</span></div>
+      </section>
+      <footer class="main-footer"><span>CHANBOX</span><span>حفظك الشخصي، على جهازك.</span><span class="footer-lock">▣ بيانات محلية</span></footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav"><button class="mobile-nav-item active" data-view="library"><span>▦</span>مكتبتي</button><button class="mobile-nav-item" id="mobileAdd"><span>＋</span>إضافة</button><button class="mobile-nav-item" id="mobileSettings"><span>⚙</span>الإعدادات</button></nav>
+
+  <!-- Add channel dialog -->
+  <dialog class="modal" id="addDialog">
+    <form method="dialog" class="modal-card" id="addForm">
+      <div class="modal-head"><div><div class="eyebrow compact">قناة جديدة</div><h2>أضف إلى مكتبتك</h2></div><button class="close-button" value="cancel" aria-label="إغلاق">×</button></div>
+      <p class="modal-intro">الصق رابط قناة YouTube، وسنحاول جلب اسمها وصورتها الأصلية.</p>
+      <label class="field-label" for="channelUrl">رابط القناة</label>
+      <div class="url-input-wrap"><span class="youtube-mark">▶</span><input id="channelUrl" type="url" placeholder="https://www.youtube.com/@channel" dir="ltr" required><button type="button" class="paste-button" id="pasteBtn">لصق</button></div>
+      <div class="field-hint">ندعم روابط <span dir="ltr">@handle</span> و <span dir="ltr">/channel/UC...</span> وروابط القنوات المخصصة.</div>
+      <div id="addError" class="inline-error hidden" role="alert"></div>
+      <div id="apiNotice" class="api-notice"><span class="notice-icon">i</span><div><b>يلزم إعداد YouTube API لأول استخدام</b><p>أدخل مفتاح YouTube Data API v3 في الإعدادات لجلب بيانات القناة الرسمية. المفتاح يبقى على جهازك.</p><button type="button" class="text-button" id="openSettingsFromAdd">فتح الإعدادات ←</button></div></div>
+      <button type="button" class="primary-button full-button" id="fetchChannelBtn"><span>⌕</span> جلب بيانات القناة</button>
+      <div id="channelPreview" class="channel-preview hidden">
+        <div class="preview-top"><span class="preview-check">✓</span><b>تم العثور على القناة</b><span class="preview-source">YouTube</span></div>
+        <div class="preview-info"><img id="previewImage" alt="صورة القناة"><div class="preview-text"><strong id="previewTitle"></strong><small id="previewHandle"></small><small id="previewChannelId" dir="ltr"></small></div></div>
+        <label class="field-label" for="channelNote">ملاحظة شخصية <span class="optional">اختياري</span></label>
+        <textarea id="channelNote" rows="2" maxlength="240" placeholder="مثلاً: قنوات أتابعها لأخبار التقنية..."></textarea>
+        <label class="upload-image-label" for="customImage">تغيير الصورة يدوياً <span>اختياري</span></label><input id="customImage" class="file-input" type="file" accept="image/*">
+      </div>
+      <div class="modal-actions"><button type="button" class="secondary-button" id="cancelAdd">إلغاء</button><button type="button" class="primary-button" id="saveChannelBtn" disabled>حفظ القناة</button></div>
+    </form>
+  </dialog>
+
+  <!-- Channel details dialog -->
+  <dialog class="modal" id="detailDialog">
+    <div class="modal-card detail-card"><div class="modal-head"><div><div class="eyebrow compact">تفاصيل القناة</div><h2>معلومات القناة</h2></div><button class="close-button" id="closeDetail" aria-label="إغلاق">×</button></div>
+      <div class="detail-hero"><img id="detailImage" alt="صورة القناة"><div><h3 id="detailTitle"></h3><span id="detailHandle"></span><small id="detailDate"></small></div></div>
+      <div class="detail-link-row"><span>رابط القناة</span><button id="copyLinkBtn" class="copy-link">نسخ الرابط ↗</button></div><a id="detailUrl" class="channel-url" target="_blank" rel="noopener noreferrer"></a>
+      <label class="field-label" for="detailNote">ملاحظتك</label><textarea id="detailNote" rows="3" maxlength="240" placeholder="أضف ملاحظة تساعدك على تذكّر هذه القناة..."></textarea>
+      <div class="detail-actions"><button class="danger-button" id="deleteChannelBtn">حذف القناة</button><button class="primary-button" id="openChannelBtn">فتح على YouTube ↗</button></div>
+    </div>
+  </dialog>
+
+  <!-- Settings dialog -->
+  <dialog class="modal" id="settingsDialog">
+    <form method="dialog" class="modal-card settings-card">
+      <div class="modal-head"><div><div class="eyebrow compact">التحكم بالتطبيق</div><h2>الإعدادات</h2></div><button class="close-button" value="cancel" aria-label="إغلاق">×</button></div>
+      <section class="settings-block"><div class="settings-title"><span class="settings-symbol">▶</span><div><b>YouTube Data API</b><small>لجلب اسم القناة وصورتها الرسمية</small></div></div><label class="field-label" for="apiKeyInput">مفتاح API</label><div class="api-key-wrap"><input id="apiKeyInput" type="password" placeholder="أدخل مفتاح API" dir="ltr" autocomplete="off"><button type="button" id="toggleApiKey" aria-label="إظهار أو إخفاء المفتاح">◉</button></div><p class="field-hint">يُحفظ المفتاح محلياً على جهازك. لا تشاركه مع الآخرين. يجب تفعيل YouTube Data API v3 في مشروع Google Cloud.</p><a class="external-help" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">فتح صفحة YouTube Data API ↗</a><div id="apiSavedMessage" class="success-message hidden">تم حفظ المفتاح على هذا الجهاز.</div></section>
+      <section class="settings-block"><div class="settings-title"><span class="settings-symbol backup-symbol">⇧</span><div><b>النسخ الاحتياطي</b><small>احتفظ بنسخة من قنواتك وصورها</small></div></div><div class="backup-actions"><button type="button" class="secondary-button" id="exportBtn">⇩ تصدير نسخة احتياطية</button><button type="button" class="secondary-button" id="importBtn">⇧ استعادة نسخة</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><p class="field-hint">النسخة تتضمن بيانات القنوات والصور المحفوظة. احتفظ بها خارج التطبيق، خاصة قبل تغيير الهاتف أو حذف التطبيق.</p><div id="backupMessage" class="success-message hidden"></div></section>
+      <section class="settings-block danger-zone"><div class="settings-title"><span class="settings-symbol danger-symbol">!</span><div><b>منطقة الحذف</b><small>إزالة جميع القنوات من هذا الجهاز</small></div></div><button type="button" class="danger-outline" id="clearAllBtn">حذف جميع القنوات</button></section>
+      <div class="modal-actions"><span class="settings-footnote">CHANBOX · إصدار 1.0</span><button type="button" class="primary-button" id="saveSettingsBtn">حفظ الإعدادات</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
