@@ -7,6 +7,7 @@ class SavedChannel {
     this.imagePath,
     this.category = 'عام',
     this.note = '',
+    this.isFavorite = false,
   });
 
   final String youtubeId;
@@ -16,6 +17,7 @@ class SavedChannel {
   final String? imagePath;
   final String category;
   final String note;
+  final bool isFavorite;
 
   SavedChannel copyWith({
     String? title,
@@ -23,6 +25,7 @@ class SavedChannel {
     String? imagePath,
     String? category,
     String? note,
+    bool? isFavorite,
   }) => SavedChannel(
         youtubeId: youtubeId,
         title: title ?? this.title,
@@ -31,6 +34,7 @@ class SavedChannel {
         imagePath: imagePath ?? this.imagePath,
         category: category ?? this.category,
         note: note ?? this.note,
+        isFavorite: isFavorite ?? this.isFavorite,
       );
 
   Map<String, Object?> toMap() => {
@@ -41,6 +45,7 @@ class SavedChannel {
         'category': category,
         'note': note,
         'added_at': addedAt,
+        'is_favorite': isFavorite ? 1 : 0,
       };
 
   factory SavedChannel.fromMap(Map<String, Object?> map) => SavedChannel(
@@ -51,6 +56,7 @@ class SavedChannel {
         category: (map['category'] as String?) ?? 'عام',
         note: (map['note'] as String?) ?? '',
         addedAt: (map['added_at'] as num).toInt(),
+        isFavorite: ((map['is_favorite'] as num?)?.toInt() ?? 0) == 1,
       );
 
   Map<String, Object?> toBackupMap() => {
@@ -61,5 +67,6 @@ class SavedChannel {
         'note': note,
         'addedAt': addedAt,
         'hasImage': imagePath != null,
+        'isFavorite': isFavorite,
       };
 }

@@ -14,7 +14,7 @@ class ChannelDatabase {
     final path = '${directory.path}/chanbox_v1.db';
     _database = await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE channels (
@@ -24,11 +24,17 @@ class ChannelDatabase {
             image_path TEXT,
             category TEXT NOT NULL DEFAULT 'عام',
             note TEXT NOT NULL DEFAULT '',
-            added_at INTEGER NOT NULL
+            added_at INTEGER NOT NULL,
+            is_favorite INTEGER NOT NULL DEFAULT 0
           )
         ''');
         await db.execute('CREATE INDEX idx_channels_title ON channels(title COLLATE NOCASE)');
         await db.execute('CREATE INDEX idx_channels_added ON channels(added_at DESC)');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE channels ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0');
+        }
       },
     );
     return _database!;

@@ -11,11 +11,13 @@ import '../services/backup_service.dart';
 import '../services/channel_database.dart';
 import '../services/youtube_service.dart';
 
-const _background = Color(0xFF090D16);
-const _surface = Color(0xFF121A29);
-const _surface2 = Color(0xFF1A2537);
-const _primary = Color(0xFF8B7CFF);
-const _mint = Color(0xFF43D6C5);
+const _background = Color(0xFF000000);
+const _surface = Color(0xFF16181C);
+const _surface2 = Color(0xFF202327);
+const _border = Color(0xFF2F3336);
+const _primary = Color(0xFF7C5CFF);
+const _cyan = Color(0xFF00D4FF);
+const _mint = Color(0xFF00D4FF);
 const _categories = ['عام', 'رياضة', 'تعليم', 'تقنية', 'ترفيه', 'أخبار', 'أخرى'];
 
 class HomeScreen extends StatefulWidget {
@@ -35,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _showApiKey = false;
   bool _apiKeySaved = false;
   int _tab = 0;
+  int _libraryTab = 0;
   String _search = '';
   String _categoryFilter = 'الكل';
   String _sort = 'الأحدث';
@@ -87,7 +90,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final list = _channels.where((channel) {
       final matchesText = query.isEmpty || channel.title.toLowerCase().contains(query) || channel.note.toLowerCase().contains(query);
       final matchesCategory = _categoryFilter == 'الكل' || channel.category == _categoryFilter;
-      return matchesText && matchesCategory;
+      final matchesFavorite = _libraryTab == 0 || channel.isFavorite;
+      return matchesText && matchesCategory && matchesFavorite;
     }).toList();
     if (_sort == 'الاسم') {
       list.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
@@ -149,6 +153,16 @@ class _HomeScreenState extends State<HomeScreen> {
       if (await imageFile.exists()) await imageFile.delete();
       rethrow;
     }
+  }
+
+  Future<void> _toggleFavorite(SavedChannel channel) async {
+    final updated = channel.copyWith(isFavorite: !channel.isFavorite);
+    await ChannelDatabase.instance.update(updated);
+    if (!mounted) return;
+    setState(() {
+      _channels = _channels.map((item) => item.youtubeId == channel.youtubeId ? updated : item).toList();
+    });
+    _message(updated.isFavorite ? 'أُضيفت إلى المفضلة.' : 'أُزيلت من المفضلة.');
   }
 
   Future<void> _openDetails(SavedChannel channel) async {
@@ -295,105 +309,220 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: _background,
       appBar: AppBar(
         backgroundColor: _background,
-        titleSpacing: 20,
-        title: Row(children: [
-          Container(width: 36, height: 36, decoration: BoxDecoration(color: _primary.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.play_arrow_rounded, color: _primary, size: 27)),
-          const SizedBox(width: 10),
-          const Text('CHANBOX', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4, fontSize: 18)),
-        ]),
+        leadingWidth: 58,
+        leading: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12),
+          child: Center(
+            child: CircleAvatar(
+              radius: 17,
+              backgroundColor: _surface,
+              foregroundColor: _cyan,
+              child: const Icon(Icons.person_outline_rounded, size: 19),
+            ),
+          ),
+        ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 29,
+              height: 29,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [_primary, _cyan]),
+              ),
+              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 9),
+            const Text(
+              'CHANBOX',
+              style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, fontSize: 17),
+            ),
+          ],
+        ),
         actions: [
-          if (_tab == 0)
-            IconButton(onPressed: _addChannel, tooltip: 'إضافة قناة', icon: const Icon(Icons.add_circle_outline_rounded, color: _mint, size: 27)),
+          IconButton(
+            onPressed: () => setState(() => _tab = _tab == 1 ? 0 : 1),
+            tooltip: 'الإعدادات',
+            icon: Icon(
+              Icons.settings_outlined,
+              color: _tab == 1 ? Colors.white : const Color(0xFFB7B9BC),
+              size: 22,
+            ),
+          ),
           const SizedBox(width: 8),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: _primary))
-          : AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _tab == 0 ? _libraryView() : _settingsView()),
-      floatingActionButton: _tab == 0 ? FloatingActionButton.extended(
-        onPressed: _addChannel,
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('إضافة قناة', style: TextStyle(fontWeight: FontWeight.bold)),
-      ) : null,
+          : AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: _tab == 0 ? _libraryView() : _settingsView(),
+            ),
+      floatingActionButton: _tab == 0
+          ? _gradientAction(
+              icon: Icons.add_rounded,
+              label: 'إضافة قناة',
+              onTap: _addChannel,
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
-        backgroundColor: _surface,
-        indicatorColor: _primary.withValues(alpha: .2),
         selectedIndex: _tab,
         onDestinationSelected: (value) => setState(() => _tab = value),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.video_library_outlined), selectedIcon: Icon(Icons.video_library_rounded), label: 'مكتبتي'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'الإعدادات'),
+          NavigationDestination(
+            icon: Icon(Icons.video_library_outlined),
+            selectedIcon: Icon(Icons.video_library_rounded),
+            label: 'المكتبة',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings_rounded),
+            label: 'الإعدادات',
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _gradientAction({required IconData icon, required String label, required VoidCallback onTap}) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: const LinearGradient(
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: [_primary, _cyan],
+            ),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+          ]),
+        ),
       ),
     );
   }
 
   Widget _libraryView() {
     final visible = _visibleChannels;
-    final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 760 ? 4 : width >= 520 ? 3 : 2;
     return RefreshIndicator(
       color: _primary,
       backgroundColor: _surface,
       onRefresh: _load,
-      child: CustomScrollView(key: const ValueKey('library'), physics: const AlwaysScrollableScrollPhysics(), slivers: [
-        SliverPadding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 0), sliver: SliverToBoxAdapter(child: _welcomeCard())),
-        SliverPadding(padding: const EdgeInsets.fromLTRB(18, 20, 18, 0), sliver: SliverToBoxAdapter(child: Row(children: [
-          const Expanded(child: Text('مكتبة قنواتك', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
-          Text('${_channels.length} قناة', style: const TextStyle(color: _mint, fontWeight: FontWeight.bold)),
-        ]))),
-        SliverPadding(padding: const EdgeInsets.fromLTRB(18, 12, 18, 0), sliver: SliverToBoxAdapter(child: TextField(
-          controller: _searchController,
-          onChanged: (value) => setState(() => _search = value),
-          textDirection: TextDirection.rtl,
-          decoration: InputDecoration(
-            hintText: 'ابحث باسم القناة أو الملاحظة...',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _search.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () { _searchController.clear(); setState(() => _search = ''); }),
-          ),
-        ))),
-        SliverPadding(padding: const EdgeInsets.fromLTRB(18, 12, 18, 0), sliver: SliverToBoxAdapter(child: _filters())),
-        if (_channels.isEmpty)
-          SliverFillRemaining(hasScrollBody: false, child: _emptyState(isFirst: true))
-        else if (visible.isEmpty)
-          SliverFillRemaining(hasScrollBody: false, child: _emptyState(isFirst: false))
-        else
+      child: CustomScrollView(
+        key: const ValueKey('library'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(child: _feedTabs()),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 110),
-            sliver: SliverGrid(
-              delegate: SliverChildBuilderDelegate((context, index) => _channelCard(visible[index]), childCount: visible.length),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: .82),
+            padding: const EdgeInsets.fromLTRB(16, 17, 16, 0),
+            sliver: SliverToBoxAdapter(
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                    _libraryTab == 0 ? 'قنواتك المحفوظة' : 'قنواتك المفضلة',
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+                  ),
+                ),
+                Text('${visible.length}', style: const TextStyle(color: _cyan, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 5),
+                const Text('قناة', style: TextStyle(color: Color(0xFF8A8D91), fontSize: 12)),
+              ]),
             ),
           ),
-      ]),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            sliver: SliverToBoxAdapter(
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _search = value),
+                textDirection: TextDirection.rtl,
+                decoration: InputDecoration(
+                  hintText: 'ابحث في قنواتك...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _search.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _search = '');
+                          },
+                        ),
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            sliver: SliverToBoxAdapter(child: _filters()),
+          ),
+          if (_channels.isEmpty && _libraryTab == 0)
+            SliverFillRemaining(hasScrollBody: false, child: _emptyState(isFirst: true))
+          else if (visible.isEmpty)
+            SliverFillRemaining(hasScrollBody: false, child: _emptyState(isFirst: false))
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 105),
+              sliver: SliverList.separated(
+                itemCount: visible.length,
+                itemBuilder: (context, index) => _channelCard(visible[index]),
+                separatorBuilder: (context, index) => const SizedBox(height: 10),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _welcomeCard() => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(24),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF29345C), Color(0xFF18233B), Color(0xFF132A35)]),
-      border: Border.all(color: Colors.white.withValues(alpha: .07)),
-    ),
-    child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('كل قنواتك في مكان واحد', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 6),
-        Text('احفظ القنوات المفضلة وارجع إليها بسرعة، حتى بدون إنترنت.', style: TextStyle(color: Colors.white.withValues(alpha: .75), height: 1.5, fontSize: 12)),
-        const SizedBox(height: 14),
-        Row(children: [
-          const Icon(Icons.bookmark_rounded, size: 17, color: _mint),
-          const SizedBox(width: 6),
-          Text('${_channels.length} محفوظة', style: const TextStyle(color: _mint, fontWeight: FontWeight.bold)),
+  Widget _feedTabs() => Container(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: _border, width: 1)),
+        ),
+        child: Row(children: [
+          _feedTabButton('المكتبة', 0),
+          _feedTabButton('المفضلة', 1),
         ]),
-      ])),
-      const SizedBox(width: 12),
-      Container(width: 68, height: 68, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07), shape: BoxShape.circle), child: const Icon(Icons.video_collection_rounded, size: 35, color: Color(0xFFB9B0FF))),
-    ]),
-  );
+      );
+
+  Widget _feedTabButton(String label, int index) => Expanded(
+        child: InkWell(
+          onTap: () => setState(() => _libraryTab = index),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 15, bottom: 0),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: _libraryTab == index ? Colors.white : const Color(0xFF8A8D91),
+                  fontWeight: _libraryTab == index ? FontWeight.w900 : FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 13),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                height: 3,
+                width: _libraryTab == index ? 76 : 0,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  gradient: const LinearGradient(colors: [_primary, _cyan]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
 
   Widget _filters() => Column(children: [
     SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: ['الكل', ..._categories].map((item) => Padding(
@@ -411,22 +540,72 @@ class _HomeScreenState extends State<HomeScreen> {
   ]);
 
   Widget _channelCard(SavedChannel channel) => Material(
-    color: _surface,
-    borderRadius: BorderRadius.circular(20),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(onTap: () => _openDetails(channel), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Expanded(child: Stack(fit: StackFit.expand, children: [
-        _channelImage(channel),
-        Positioned(left: 9, top: 9, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: Colors.black.withValues(alpha: .62), borderRadius: BorderRadius.circular(9)), child: Text(channel.category, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700)))),
-        Positioned(right: 9, bottom: 9, child: Container(width: 29, height: 29, decoration: BoxDecoration(color: Colors.black.withValues(alpha: .68), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 21))),
-      ])),
-      Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(channel.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.3)),
-        const SizedBox(height: 5),
-        Text(_dateLabel(channel.addedAt), style: const TextStyle(color: Colors.white54, fontSize: 9)),
-      ])),
-    ])),
-  );
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _openDetails(channel),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _border, width: 1),
+            ),
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              ClipOval(
+                child: SizedBox(
+                  width: 58,
+                  height: 58,
+                  child: _channelImage(channel),
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    channel.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0x227C5CFF),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(channel.category, style: const TextStyle(color: Color(0xFFB7A9FF), fontSize: 10, fontWeight: FontWeight.w700)),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(_dateLabel(channel.addedAt), style: const TextStyle(color: Color(0xFF8A8D91), fontSize: 10)),
+                  ]),
+                  if (channel.note.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(channel.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB7B9BC), fontSize: 11)),
+                  ],
+                ]),
+              ),
+              const SizedBox(width: 5),
+              IconButton(
+                tooltip: channel.isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                onPressed: () => _toggleFavorite(channel),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+                  child: Icon(
+                    channel.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    key: ValueKey(channel.isFavorite),
+                    color: channel.isFavorite ? const Color(0xFFFF5C8A) : const Color(0xFF8A8D91),
+                    size: 21,
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
 
   Widget _channelImage(SavedChannel channel) {
     final path = channel.imagePath;
@@ -436,14 +615,23 @@ class _HomeScreenState extends State<HomeScreen> {
     return _imageFallback();
   }
 
-  Widget _imageFallback() => Container(color: _surface2, child: const Center(child: Icon(Icons.smart_display_rounded, color: Colors.white38, size: 42)));
+  Widget _imageFallback() => Container(color: _surface2, child: const Center(child: Icon(Icons.smart_display_outlined, color: Colors.white38, size: 28)));
 
   Widget _emptyState({required bool isFirst}) => Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
     Container(width: 86, height: 86, decoration: BoxDecoration(color: _primary.withValues(alpha: .12), shape: BoxShape.circle), child: Icon(isFirst ? Icons.video_library_outlined : Icons.search_off_rounded, size: 40, color: _primary)),
     const SizedBox(height: 18),
-    Text(isFirst ? 'مكتبتك تنتظرك' : 'لا توجد نتائج', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    Text(
+      isFirst ? 'مكتبتك تنتظرك' : (_libraryTab == 1 && _search.isEmpty && _categoryFilter == 'الكل' ? 'لا توجد قنوات مفضلة بعد' : 'لا توجد نتائج'),
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+    ),
     const SizedBox(height: 8),
-    Text(isFirst ? 'أضف أول قناة YouTube واحفظ صورتها وبياناتها على جهازك.' : 'جرّب كلمة بحث أخرى أو غيّر التصنيف.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.5)),
+    Text(
+      isFirst
+          ? 'أضف أول قناة YouTube واحفظ صورتها وبياناتها على جهازك.'
+          : (_libraryTab == 1 && _search.isEmpty && _categoryFilter == 'الكل' ? 'اضغط على رمز القلب في أي قناة لإضافتها إلى المفضلة.' : 'جرّب كلمة بحث أخرى أو غيّر التصنيف.'),
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: Colors.white60, height: 1.5),
+    ),
     if (isFirst) ...[
       const SizedBox(height: 18),
       FilledButton.icon(onPressed: _addChannel, icon: const Icon(Icons.add), label: const Text('إضافة أول قناة')),
@@ -489,12 +677,12 @@ class _HomeScreenState extends State<HomeScreen> {
       Text('القنوات وصورها محفوظة محلياً ولا تُرفع إلى خادم CHANBOX. حذف التطبيق أو مسح بياناته قد يحذف المكتبة؛ احتفظ بنسخة ZIP خارج الهاتف بانتظام.', style: TextStyle(color: Colors.white60, height: 1.55, fontSize: 12)),
     ])),
     const SizedBox(height: 22),
-    const Center(child: Text('CHANBOX  •  الإصدار 1.0.0', style: TextStyle(color: Colors.white38, fontSize: 11))),
+    const Center(child: Text('CHANBOX  •  الإصدار 1.1.0', style: TextStyle(color: Colors.white38, fontSize: 11))),
   ]);
 
   Widget _settingsCard({required IconData icon, required String title, required String subtitle, required Widget child}) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: .04))),
+    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: _border)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Container(width: 40, height: 40, decoration: BoxDecoration(color: _primary.withValues(alpha: .14), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: _primary)), const SizedBox(width: 11), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 11, height: 1.4))]))]),
       const SizedBox(height: 15),
@@ -556,7 +744,36 @@ class _AddChannelSheetState extends State<_AddChannelSheet> {
         const Row(children: [Icon(Icons.info_outline, color: Colors.orangeAccent, size: 18), SizedBox(width: 7), Expanded(child: Text('أضف مفتاح YouTube API في الإعدادات قبل جلب القناة.', style: TextStyle(color: Colors.orangeAccent, fontSize: 11))) ]),
       ],
       const SizedBox(height: 18),
-      FilledButton.icon(onPressed: _saving ? null : _submit, icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.download_done_rounded), label: Text(_saving ? 'جارٍ جلب البيانات وحفظ الصورة...' : 'جلب القناة وحفظها')),
+      Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: _saving ? null : _submit,
+          child: Ink(
+            height: 50,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: LinearGradient(
+                colors: _saving ? [const Color(0xFF55515F), const Color(0xFF3F5158)] : [_primary, _cyan],
+              ),
+            ),
+            child: Center(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (_saving)
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                else
+                  const Icon(Icons.download_done_rounded, color: Colors.white),
+                const SizedBox(width: 9),
+                Text(
+                  _saving ? 'جارٍ جلب البيانات وحفظ الصورة...' : 'جلب القناة وحفظها',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
       const SizedBox(height: 8),
     ])),
   );
