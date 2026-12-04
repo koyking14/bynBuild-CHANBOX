@@ -52,15 +52,25 @@ class BackupService {
   }
 
   Future<int?> restoreBackup() async {
-    final result = await FilePicker.platform.pickFiles(
+    final selectedFile = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['zip'],
-      withData: true,
     );
-    if (result == null || result.files.isEmpty) return null;
-    final raw = result.files.single.bytes;
-    if (raw == null || raw.isEmpty) throw Exception('تعذر قراءة ملف النسخة الاحتياطية.');
-    if (raw.length > 150 * 1024 * 1024) throw Exception('حجم النسخة الاحتياطية أكبر من الحد المدعوم (150 ميغابايت).');
+    if (selectedFile == null) return null;
+
+    const maxBackupBytes = 150 * 1024 * 1024;
+    final selectedLength = selectedFile.lengthSync() ?? await selectedFile.length();
+    if (selectedLength != null && selectedLength > maxBackupBytes) {
+      throw Exception('حجم النسخة الاحتياطية أكبر من الحد المدعوم (150 ميغابايت).');
+    }
+
+    final raw = await selectedFile.readAsBytes();
+    if (raw.isEmpty) {
+      throw Exception('تعذر قراءة ملف النسخة الاحتياطية.');
+    }
+    if (raw.length > maxBackupBytes) {
+      throw Exception('حجم النسخة الاحتياطية أكبر من الحد المدعوم (150 ميغابايت).');
+    }
 
     final decoded = ZipDecoder().decodeBytes(raw, verify: true);
     final manifestFile = decoded.findFile('manifest.json');
@@ -71,11 +81,15 @@ class BackupService {
       throw Exception('إصدار النسخة الاحتياطية غير مدعوم.');
     }
     final records = manifest['channels'];
-    if (records is! List) throw Exception('ملف النسخة الاحتياطية تالف.');
+    if (records is! List) {
+      throw Exception('ملف النسخة الاحتياطية تالف.');
+    }
 
     final imageEntries = <String, ArchiveFile>{};
     for (final item in decoded.files) {
-      if (!item.isFile || !item.name.startsWith('images/')) continue;
+      if (!item.isFile || !item.name.startsWith('images/')) {
+        continue;
+      }
       imageEntries[item.name] = item;
     }
 
@@ -84,19 +98,30 @@ class BackupService {
     await imageDirectory.create(recursive: true);
     final imports = <SavedChannel>[];
     for (final dynamic value in records) {
-      if (value is! Map) throw Exception('يوجد سجل غير صالح في النسخة الاحتياطية.');
+      if (value is! Map) {
+        throw Exception('يوجد سجل غير صالح في النسخة الاحتياطية.');
+      }
       final id = value['youtubeId'];
       final title = value['title'];
       final url = value['channelUrl'];
       final addedAt = value['addedAt'];
-      if (id is! String || !_idPattern.hasMatch(id) || title is! String || title.trim().isEmpty || url is! String || addedAt is! num) {
+      if (id is! String ||
+          !_idPattern.hasMatch(id) ||
+          title is! String ||
+          title.trim().isEmpty ||
+          url is! String ||
+          addedAt is! num) {
         throw Exception('تحتوي النسخة الاحتياطية على بيانات قناة غير صالحة.');
       }
       final parsedUrl = Uri.tryParse(url);
-      if (parsedUrl == null || !{'youtube.com', 'www.youtube.com'}.contains(parsedUrl.host.toLowerCase())) {
+      if (parsedUrl == null ||
+          !{'youtube.com', 'www.youtube.com'}.contains(parsedUrl.host.toLowerCase())) {
         throw Exception('رابط قناة غير صالح داخل النسخة الاحتياطية.');
       }
-      if (await ChannelDatabase.instance.contains(id) || imports.any((channel) => channel.youtubeId == id)) continue;
+      if (await ChannelDatabase.instance.contains(id) ||
+          imports.any((channel) => channel.youtubeId == id)) {
+        continue;
+      }
       String? localImage;
       final entry = imageEntries['images/$id.bin'];
       if (entry != null) {

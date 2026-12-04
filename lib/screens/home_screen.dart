@@ -431,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _channelImage(SavedChannel channel) {
     final path = channel.imagePath;
     if (path != null) {
-      return Image.file(File(path), fit: BoxFit.cover, errorBuilder: (_, __, ___) => _imageFallback());
+      return Image.file(File(path), fit: BoxFit.cover, errorBuilder: (_, _, _) => _imageFallback());
     }
     return _imageFallback();
   }
@@ -576,7 +576,7 @@ class _ChannelDetailsSheet extends StatelessWidget {
       Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(5)))),
       const SizedBox(height: 18),
       Row(children: [
-        ClipRRect(borderRadius: BorderRadius.circular(18), child: SizedBox(width: 76, height: 76, child: channel.imagePath != null ? Image.file(File(channel.imagePath!), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: _surface2, child: Icon(Icons.smart_display_rounded))) : const ColoredBox(color: _surface2, child: Icon(Icons.smart_display_rounded)))),
+        ClipRRect(borderRadius: BorderRadius.circular(18), child: SizedBox(width: 76, height: 76, child: channel.imagePath != null ? Image.file(File(channel.imagePath!), fit: BoxFit.cover, errorBuilder: (_, _, _) => const ColoredBox(color: _surface2, child: Icon(Icons.smart_display_rounded))) : const ColoredBox(color: _surface2, child: Icon(Icons.smart_display_rounded)))),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(channel.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17), maxLines: 2, overflow: TextOverflow.ellipsis), const SizedBox(height: 6), Text(channel.category, style: const TextStyle(color: _mint, fontSize: 12)), const SizedBox(height: 4), Text('أُضيفت ${DateTime.fromMillisecondsSinceEpoch(channel.addedAt).toLocal().toString().substring(0, 10)}', style: const TextStyle(color: Colors.white54, fontSize: 10))])),
       ]),
